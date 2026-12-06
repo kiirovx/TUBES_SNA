@@ -1,0 +1,11 @@
+﻿venv/
+.venv/
+__pycache__/
+*.pyc
+*.csv
+*.json
+*.xlsx
+*.zip
+*.rar
+data/raw/
+logs/
