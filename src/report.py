@@ -51,6 +51,20 @@ def build_report() -> str:
             ]
         )
 
+    gn = comm.get("girvan_newman_core", {})
+    gn_row = (
+        [
+            "GIRVAN-NEWMAN*",
+            _fmt(gn.get("communities", 0), 0),
+            _fmt(gn.get("modularity"), 4),
+            _fmt(gn.get("conductance_mean"), 4),
+            _fmt(gn.get("size_median"), 1),
+            "—",
+        ]
+        if gn
+        else None
+    )
+
     community_rows = [
         [
             name.upper(),
@@ -309,7 +323,16 @@ dari **{_fmt(cent['coverage']['nodes_total'])}** node graf.
 
 ### 3.4 Deteksi komunitas pada amazon0302
 
-{_table(['Algoritma', 'Jumlah komunitas', 'Modularitas Q', 'Konduktansi', 'Median ukuran', '10 komunitas terbesar'], community_rows)}
+{_table(['Algoritma', 'Jumlah komunitas', 'Modularitas Q', 'Konduktansi', 'Median ukuran', '10 komunitas terbesar'], community_rows + ([gn_row] if gn_row else []))}
+
+#### 3.4.1 Girvan-Newman sebagai pembanding
+
+{gn.get('method', 'Girvan-Newman tidak dijalankan pada artefak ini.')}
+
+Girvan-Newman dijalankan pada **{_fmt(gn.get('nodes', 0))} node berderajat tertinggi**
+dengan **{_fmt(gn.get('edges', 0))} edge**. Versi penuh pada 262.111 node tidak feasible
+karena setiap iterasi menghitung ulang *edge betweenness*; baris bertanda `*` di tabel
+3.4 karenanya tidak sebanding langsung dengan tiga algoritma pada graf penuh.
 
 ### 3.5 Validasi terhadap ground-truth (com-Amazon)
 
@@ -386,7 +409,7 @@ penghubung memutus banyak pasangan produk lain.
 
 ---
 
-## 6. Temuan Awal & Catatan Perbaikan
+## 6. Diskusi Hasil dan Keterbatasan
 
 ### 6.1 Temuan awal
 
@@ -411,7 +434,7 @@ penghubung memutus banyak pasangan produk lain.
    {100 * max(v['mean_adoption_share'] for v in diff['strategies'].values()):.2f}% node,
    mendukung penggunaan PageRank/degree untuk kampanye *bundling*.
 
-### 6.2 Catatan perbaikan (untuk Pekan 12–15)
+### 6.2 Diskusi hasil dan keterbatasan (Finalisasi Proyek — Pekan 16)
 
 - [ ] Hitung **diameter eksak** dan closeness eksak dengan komputasi terdistribusi bila sumber daya tersedia;
       nilai saat ini merupakan estimasi bawah dari BFS pivot.

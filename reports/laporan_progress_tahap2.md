@@ -6,7 +6,7 @@ Metrik Sentralitas dan Deteksi Komunitas (Studi Kasus: Amazon Product Co-purchas
 **Kelompok MrChicken** — Farrell Edric Kelvianto (2311102079), Rifky Dwi Mahardika
 (2311102043), Muhammad Agha Zulfadhli (2311102015)
 
-**Tanggal:** 30 November 2026 &nbsp;|&nbsp; **Versi draf:** 1.0 &nbsp;|&nbsp;
+**Tanggal:** 21 December 2026 &nbsp;|&nbsp; **Versi draf:** 1.0 &nbsp;|&nbsp;
 **Status:** Hasil awal implementasi (siap ditinjau)
 
 ---
@@ -161,6 +161,16 @@ dari **262.111** node graf.
 | LOUVAIN | 179 | 0.9010 | 0.0503 | 448 | 34.3% |
 | LEIDEN | 260 | 0.9057 | 0.0401 | 25.5 | 36.1% |
 | LPA | 19.589 | 0.7367 | 0.2743 | 9 | 4.2% |
+| GIRVAN-NEWMAN* | 633 | 0.8989 | 0.0031 | 1 | — |
+
+#### 3.4.1 Girvan-Newman sebagai pembanding
+
+Girvan-Newman (iterative edge betweenness) pada subgraph 2,000 node berderajat tertinggi; dendrogram dipotong pada optimal_count=633
+
+Girvan-Newman dijalankan pada **2.000 node berderajat tertinggi**
+dengan **2.643 edge**. Versi penuh pada 262.111 node tidak feasible
+karena setiap iterasi menghitung ulang *edge betweenness*; baris bertanda `*` di tabel
+3.4 karenanya tidak sebanding langsung dengan tiga algoritma pada graf penuh.
 
 ### 3.5 Validasi terhadap ground-truth (com-Amazon)
 
@@ -291,7 +301,7 @@ penghubung memutus banyak pasangan produk lain.
 
 ---
 
-## 6. Temuan Awal & Catatan Perbaikan
+## 6. Diskusi Hasil dan Keterbatasan
 
 ### 6.1 Temuan awal
 
@@ -316,7 +326,7 @@ penghubung memutus banyak pasangan produk lain.
    0.15% node,
    mendukung penggunaan PageRank/degree untuk kampanye *bundling*.
 
-### 6.2 Catatan perbaikan (untuk Pekan 12–15)
+### 6.2 Diskusi hasil dan keterbatasan (Finalisasi Proyek — Pekan 16)
 
 - [ ] Hitung **diameter eksak** dan closeness eksak dengan komputasi terdistribusi bila sumber daya tersedia;
       nilai saat ini merupakan estimasi bawah dari BFS pivot.
