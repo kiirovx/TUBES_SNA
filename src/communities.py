@@ -1,4 +1,4 @@
-"""Deteksi komunitas: Louvain, Leiden, Label Propagation + evaluasi."""
+"""Deteksi komunitas: Louvain, Leiden, Label Propagation, Girvan-Newman + evaluasi."""
 
 from __future__ import annotations
 
@@ -109,10 +109,40 @@ def _ground_truth_labels() -> tuple[pd.DataFrame, dict]:
     return mapped[["graph_id", "community_id"]].reset_index(drop=True), stats
 
 
+def girvan_newman_core(
+    graph: ig.Graph, max_nodes: int = config.GIRVAN_NEWMAN_MAX_NODES
+) -> dict:
+    """Girvan-Newman pada subgraph inti (node berderajat tertinggi).
+
+    Versi penuh tidak feasible pada ~262k node/899k edge, sehingga edge
+    betweenness dihitung berulang hanya pada subgraph inti. Pemotongan
+    dendrogram memakai ``optimal_count`` (modularitas maksimum igraph).
+    """
+    degrees = np.asarray(graph.degree(), dtype=np.int64)
+    core_ids = [int(x) for x in np.argsort(-degrees)[:max_nodes]]
+    subgraph = graph.subgraph(core_ids)
+    dendrogram = subgraph.community_edge_betweenness(directed=False)
+    membership = list(dendrogram.as_clustering(n=dendrogram.optimal_count).membership)
+    metrics = evaluate_internal(subgraph, membership)
+    return {
+        "nodes": subgraph.vcount(),
+        "edges": subgraph.ecount(),
+        **metrics,
+        "method": (
+            f"Girvan-Newman (iterative edge betweenness) pada subgraph "
+            f"{subgraph.vcount():,} node berderajat tertinggi; "
+            f"dendrogram dipotong pada optimal_count={dendrogram.optimal_count}"
+        ),
+    }
+
+
 def run_communities(validation_only: bool = False) -> dict:
     """Deteksi komunitas pada graf utama dan validasi pada com-Amazon."""
+    summary_path = config.TABLES / "community_summary.json"
+    previous = load_json(summary_path) if summary_path.exists() else {}
     if validation_only:
-        internal = load_json(config.TABLES / "community_summary.json")["amazon0302"]
+        internal = previous.get("amazon0302", {})
+        gn_core = previous.get("girvan_newman_core")
     else:
         with timed("Deteksi komunitas - graf amazon0302"):
             graph = load_graph(config.DATA_PROCESSED / "edges_amazon0302.csv")
@@ -136,6 +166,16 @@ def run_communities(validation_only: bool = False) -> dict:
                     internal[name]["modularity"],
                     internal[name]["conductance_mean"],
                 )
+
+        with timed("Girvan-Newman pada subgraph inti"):
+            gn_core = girvan_newman_core(graph)
+            log.info(
+                "girvan-newman: %d node, %d komunitas, modularitas=%.4f, konduktansi=%.4f",
+                gn_core["nodes"],
+                gn_core["communities"],
+                gn_core["modularity"],
+                gn_core["conductance_mean"],
+            )
 
     with timed("Validasi komunitas - com-Amazon ground-truth"):
         truth, truth_stats = _ground_truth_labels()
@@ -165,6 +205,7 @@ def run_communities(validation_only: bool = False) -> dict:
 
     result = {
         "amazon0302": internal,
+        "girvan_newman_core": gn_core,
         "ground_truth": {**truth_stats, "evaluated_nodes": int(len(truth))},
         "validation_com_amazon": validation,
         "note": (

@@ -66,3 +66,4 @@ DIFFUSION_TRIALS = 20
 DIFFUSION_PROB = 0.05
 VIS_NODE_LIMIT = 350       # batas node untuk visualisasi layout paksa
 GEPHI_GEXF_NODES = 2000    # subgraph fokus untuk ekspor GEXF
+GIRVAN_NEWMAN_MAX_NODES = 2000  # GN penuh tidak feasible; pakai subgraph inti (~6 detik)
