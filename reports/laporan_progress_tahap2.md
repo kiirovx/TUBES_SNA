@@ -171,6 +171,9 @@ Girvan-Newman dijalankan pada **2.000 node berderajat tertinggi**
 dengan **2.643 edge**. Versi penuh pada 262.111 node tidak feasible
 karena setiap iterasi menghitung ulang *edge betweenness*; baris bertanda `*` di tabel
 3.4 karenanya tidak sebanding langsung dengan tiga algoritma pada graf penuh.
+Median ukuran komunitas = 1 menunjukkan mayoritas komunitas
+GN adalah **singleton** — artefak batas resolusi modularitas pada subgraph kecil, bukan
+klaster yang bermakna secara ekonomi.
 
 ### 3.5 Validasi terhadap ground-truth (com-Amazon)
 

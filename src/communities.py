@@ -136,13 +136,26 @@ def girvan_newman_core(
     }
 
 
+def resolve_gn_core(previous: dict) -> dict:
+    """GN lama bisa tidak ada/null; kembalikan selalu dictionary."""
+    value = previous.get("girvan_newman_core") or {}
+    return dict(value) if isinstance(value, dict) else {}
+
+
+def merge_gn_core(summary: dict, gn_core: dict) -> dict:
+    """Tambah kunci GN tanpa mengubah kunci hasil algoritma lain."""
+    merged = dict(summary)
+    merged["girvan_newman_core"] = gn_core
+    return merged
+
+
 def run_communities(validation_only: bool = False) -> dict:
     """Deteksi komunitas pada graf utama dan validasi pada com-Amazon."""
     summary_path = config.TABLES / "community_summary.json"
     previous = load_json(summary_path) if summary_path.exists() else {}
     if validation_only:
         internal = previous.get("amazon0302", {})
-        gn_core = previous.get("girvan_newman_core")
+        gn_core = resolve_gn_core(previous)
     else:
         with timed("Deteksi komunitas - graf amazon0302"):
             graph = load_graph(config.DATA_PROCESSED / "edges_amazon0302.csv")
@@ -203,17 +216,19 @@ def run_communities(validation_only: bool = False) -> dict:
                 validation[name]["modularity"],
             )
 
-    result = {
-        "amazon0302": internal,
-        "girvan_newman_core": gn_core,
-        "ground_truth": {**truth_stats, "evaluated_nodes": int(len(truth))},
-        "validation_com_amazon": validation,
-        "note": (
-            "NMI/ARI dihitung pada subgraph com-Amazon untuk node berlabel ground-truth; "
-            "komunitas yang tumpang tindih dipetakan ke komunitas pertama (peringkat "
-            "kualitas tertinggi). amazon0302 dan com-Amazon adalah snapshot berbeda."
-        ),
-    }
+    result = merge_gn_core(
+        {
+            "amazon0302": internal,
+            "ground_truth": {**truth_stats, "evaluated_nodes": int(len(truth))},
+            "validation_com_amazon": validation,
+            "note": (
+                "NMI/ARI dihitung pada subgraph com-Amazon untuk node berlabel ground-truth; "
+                "komunitas yang tumpang tindih dipetakan ke komunitas pertama (peringkat "
+                "kualitas tertinggi). amazon0302 dan com-Amazon adalah snapshot berbeda."
+            ),
+        },
+        gn_core,
+    )
     dump_json(config.TABLES / "community_summary.json", result)
     return result
 
